@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     DB_PASSWORD: str
     DB_NAME: str
     
+    # Add JWT configuration
+    SECRET_KEY: str
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    
     # SettingsConfigDict tells Pydantic where to load environment variables from.
     model_config = SettingsConfigDict(
         env_file=".env",

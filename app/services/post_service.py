@@ -4,9 +4,16 @@ from app.models.ORM_models import Post_ORM
 from app.schemas.post import PostCreate, PostUpdate
 
 # post - create a post
-def create_post(db: Session, post_data: PostCreate):
+def create_post(
+    db: Session,
+    post_data: PostCreate,
+    owner_id: int
+):
 
-    post = Post_ORM(**post_data.model_dump())
+    post = Post_ORM(
+        **post_data.model_dump(),
+        owner_id=owner_id
+    )
 
     db.add(post)
     db.commit()
