@@ -7,6 +7,44 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.database import Base
 
 
+class User_ORM(Base):
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True,
+        index=True
+    )
+
+    username: Mapped[str] = mapped_column(
+        String(50),
+        unique=True,
+        nullable=False
+    )
+
+    email: Mapped[str] = mapped_column(
+        String(255),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    password_hash: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    # posts represents the collection of posts belonging to this user
+    posts: Mapped[list["Post_ORM"]] = relationship(
+        back_populates="owner"
+    )
+    
+    
 class Post_ORM(Base):
 
     __tablename__ = "posts"
@@ -45,42 +83,40 @@ class Post_ORM(Base):
         back_populates="posts"
     )
     # back_populates connects both sides of the ORM relationship.
+    
+    images: Mapped[list["Image_ORM"]] = relationship(
+        back_populates="post",
+        cascade="all, delete-orphan"
+    )
 
 
+class Image_ORM(Base):
 
-class User_ORM(Base):
-
-    __tablename__ = "users"
+    __tablename__ = "post_images"
 
     id: Mapped[int] = mapped_column(
         primary_key=True,
         index=True
     )
 
-    username: Mapped[str] = mapped_column(
-        String(50),
+    image_url: Mapped[str] = mapped_column(
+        String(500),
+        nullable=False
+    )
+
+    public_id: Mapped[str] = mapped_column(
+        String(255),
         unique=True,
         nullable=False
     )
 
-    email: Mapped[str] = mapped_column(
-        String(255),
-        unique=True,
+    post_id: Mapped[int] = mapped_column(
+        ForeignKey("posts.id", ondelete="CASCADE"),
         nullable=False,
         index=True
     )
 
-    password_hash: Mapped[str] = mapped_column(
-        String(255),
-        nullable=False
+    post: Mapped["Post_ORM"] = relationship(
+        back_populates="images"
     )
 
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now()
-    )
-
-    # posts represents the collection of posts belonging to this user
-    posts: Mapped[list["Post_ORM"]] = relationship(
-        back_populates="owner"
-    )
