@@ -17,6 +17,7 @@ from app.database.database import get_db
 from app.models.ORM_models import User_ORM, Post_ORM, Image_ORM
 from app.core.dependencies import get_current_user
 from app.schemas.image import ImageOut
+from app.services.cloudinary_service import delete_from_cloudinary
 
 
 router = APIRouter(
@@ -53,16 +54,7 @@ def validate_image(content: bytes):
     
     except Exception:
         raise ValueError("Invalid or corrupted image")
-
-
-
-def delete_from_cloudinary(public_ids: list[str]):
-    for public_id in public_ids:
-        try:
-            cloudinary.uploader.destroy(public_id)
-        except Exception:
-            # In production, log this failure
-            pass 
+ 
         
         
 @router.post("/{post_id}/images", response_model=list[ImageOut])
@@ -166,3 +158,36 @@ def upload_images(
         db.refresh(image)
 
     return images
+
+
+# This will let users remove individual images without deleting their entire post
+@router.delete("/{post_id}/images/{image_id}", status_code=204)
+def delete_image(
+    post_id: int,
+    image_id: int,
+    db: Session = Depends(get_db),
+    current_user: User_ORM = Depends(get_current_user)
+):
+    # 1. Check the post exists
+    post = db.get(Post_ORM, post_id)
+
+    if not post:
+        raise HTTPException(404, "Post not found")
+
+    # 2. Check ownership
+    if post.owner_id != current_user.id:
+        raise HTTPException(403, "You cannot delete images from this post")
+
+    # 3. Check the image exists AND belongs to this post
+    image = db.get(Image_ORM, image_id)
+
+    if not image or image.post_id != post.id:
+        raise HTTPException(404, "Image not found")
+
+    # 4. Save the ID, then delete from the database
+    public_id = image.public_id
+    db.delete(image)
+    db.commit()
+
+    # 5. Delete the file from Cloudinary
+    delete_from_cloudinary([public_id])

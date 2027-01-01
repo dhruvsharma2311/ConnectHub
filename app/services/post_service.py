@@ -2,6 +2,8 @@ from sqlalchemy.orm import Session
 
 from app.models.ORM_models import Post_ORM
 from app.schemas.post import PostCreate, PostUpdate
+from app.services.cloudinary_service import delete_from_cloudinary
+
 
 # post - create a post
 def create_post(
@@ -47,9 +49,22 @@ def update_post(db: Session, post: Post_ORM, post_data: PostUpdate):
 
     return post
 
-
+"""
 # delete - delete a post
 def delete_post(db: Session, post: Post_ORM):
 
     db.delete(post)
+    db.commit()  
+"""
+
+# delete - delete a post and its images
+def delete_post(db: Session, post: Post_ORM):
+    # 1. Save the IDs before the rows are deleted
+    public_ids = [image.public_id for image in post.images]
+
+    # 2. Delete the post from MySQL(cascade also deletes its image rows)
+    db.delete(post)
     db.commit()
+
+    # 3. Delete the files from Cloudinary
+    delete_from_cloudinary(public_ids)
