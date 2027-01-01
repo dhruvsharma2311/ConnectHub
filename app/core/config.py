@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     CLOUDINARY_API_KEY: str
     CLOUDINARY_API_SECRET: str
     
+    # Redis 
+    REDIS_URL: str = "redis://localhost:6379/0"
+    
     # SettingsConfigDict tells Pydantic where to load environment variables from.
     model_config = SettingsConfigDict(
         env_file=".env",

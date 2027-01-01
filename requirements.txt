@@ -10,3 +10,4 @@ PyJWT[crypto]
 cloudinary
 Pillow
 python-multipart
+redis
